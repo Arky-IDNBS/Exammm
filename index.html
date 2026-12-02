@@ -33,6 +33,10 @@
     <symbol id="i-hand-closed" viewBox="0 0 24 24"><path d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
     <symbol id="i-google" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
     <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.61-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.1 8.79.73 1.06 1.6 2.25 2.74 2.21 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.7.71 2.87.69 1.19-.02 1.94-1.08 2.66-2.15.84-1.23 1.19-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.5zM14.2 6.1c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.69-.92 2.68.97.08 1.96-.49 2.56-1.23z"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="11" rx="3"/><path d="M12 2v6"/><circle cx="12" cy="2" r="1"/><circle cx="8.5" cy="13.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="13.5" r="1.2" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-term" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
   </defs>
 </svg>
 
@@ -99,7 +103,7 @@
     <p class="signup">Belum punya akun? <button type="button" class="link" data-soon="Pendaftaran belum tersedia (demo).">Daftar</button></p>
   </form>
 
-  <p class="version">TRANSPORTER CONTROLLER &nbsp;·&nbsp; v1.0</p>
+  <p class="version">TRANSPORTER CONTROLLER &nbsp;·&nbsp; v2.0</p>
 </main>
 
 <!-- =====================================================
@@ -117,6 +121,19 @@
     <div class="jc-pill" style="left:37px;top:57px"><i></i><i></i><i></i></div>
     <div class="jc-leds" style="left:271px;top:36px"><i></i><i></i><i></i></div>
 
+    <!-- Panel Kecepatan & Trail di Joy-Con Kiri -->
+    <div class="jc-panel-l" style="left:22px;top:125px">
+      <div class="speed-group" role="group" aria-label="Preset kecepatan">
+        <button type="button" class="spd-btn pressable" data-spd="low" title="Kecepatan rendah (Tombol 1)">LOW</button>
+        <button type="button" class="spd-btn pressable active" data-spd="med" title="Kecepatan sedang (Tombol 2)">MED</button>
+        <button type="button" class="spd-btn pressable" data-spd="high" title="Kecepatan tinggi (Tombol 3)">HIGH</button>
+      </div>
+      <div class="sub-actions">
+        <button type="button" class="mini-pill pressable active" id="btn-trail" title="Tampilkan / sembunyikan jejak lintasan">TRAIL: ON</button>
+        <button type="button" class="mini-pill pressable" id="btn-clear-trail" title="Hapus jejak lintasan">HAPUS JEJAK</button>
+      </div>
+    </div>
+
     <div class="dpad-ring"></div>
     <button class="dbtn pressable" data-dir="l" style="left:56px;top:397px" aria-label="Kiri"><svg class="ic"><use href="#i-left"/></svg></button>
     <button class="dbtn pressable" data-dir="f" style="left:124px;top:329px" aria-label="Maju"><svg class="ic"><use href="#i-up"/></svg></button>
@@ -126,6 +143,7 @@
     <div class="stick" id="stick-l" style="left:59px;top:637px" title="Analog kiri: geser untuk maju / mundur / belok">
       <div class="ring"></div><div class="knob"></div>
     </div>
+    <div class="stick-readout" id="stick-l-val" style="left:104px;top:856px">X: 0.00 · Y: 0.00</div>
     <div class="jc-small" style="left:36px;top:935px"><i></i></div>
 
     <!-- ===== JOY-CON KANAN ===== -->
@@ -134,6 +152,19 @@
     <span class="jc-label" style="left:1319px;top:27px">R - Joycon</span>
     <div class="jc-pill" style="left:1131px;top:44px"><i></i><i></i><i></i></div>
     <div class="jc-leds" style="left:1365px;top:52px"><i></i><i></i><i></i></div>
+
+    <!-- Tombol Utilitas Joy-Con Kanan (Auto-Pilot, Log TX/RX, Bantuan) -->
+    <div class="jc-tools-r" style="left:1113px;top:114px">
+      <button type="button" class="tool-btn pressable" id="btn-auto" title="Mode Auto-Pilot antar kotak otomatis (P)">
+        <svg class="ic"><use href="#i-bot"/></svg><span>AUTO</span>
+      </button>
+      <button type="button" class="tool-btn pressable" id="btn-log" title="Buka Log Perintah TX / RX (L)">
+        <svg class="ic"><use href="#i-term"/></svg><span>LOG</span>
+      </button>
+      <button type="button" class="tool-btn pressable" id="btn-help" title="Bantuan & Pintasan Keyboard (?)">
+        <svg class="ic"><use href="#i-help"/></svg><span>INFO</span>
+      </button>
+    </div>
 
     <button class="estop pressable" id="btn-estop" style="left:1113px;top:181px" title="Emergency stop (Esc / X)">
       <span class="estop-ic"><svg class="ic fill"><use href="#i-warn"/></svg></span>
@@ -150,10 +181,11 @@
       <span class="act-t"><b>Release</b><small>(Membuka)</small></span>
     </button>
 
-    <div class="stick" id="stick-r" style="left:1153px;top:645px" title="Analog kanan (hiasan)">
+    <div class="stick" id="stick-r" style="left:1153px;top:645px" title="Analog kanan (fine-tune / visual)">
       <div class="ring"></div><div class="knob"></div>
     </div>
-    <button class="home pressable" id="btn-home" style="left:1128px;top:964px" title="Reset simulator">
+    <div class="stick-readout" id="stick-r-val" style="left:1198px;top:864px">X: 0.00 · Y: 0.00</div>
+    <button class="home pressable" id="btn-home" style="left:1128px;top:964px" title="Reset simulator (klik 2x untuk konfirmasi)">
       <svg class="ic fill"><use href="#i-home"/></svg>
     </button>
     <div class="jc-small" style="left:1333px;top:943px"><i></i></div>
@@ -195,18 +227,27 @@
     <section class="panel" style="left:386px;top:239px"></section>
     <section class="sim" style="left:386px;top:239px">
       <div class="hud-top">
-        <span>SIMULATOR TRANSPORTER</span>
+        <div class="hud-title-group">
+          <span>SIMULATOR TRANSPORTER</span>
+          <span class="timer-badge" id="hud-timer" title="Waktu misi & rekor tercepat">00:00.0 · BEST --:--</span>
+        </div>
         <div class="pill"><i class="dot" id="grip-dot"></i><span id="grip-text">GRIPPER: TERBUKA</span></div>
       </div>
 
       <div class="arena" id="arena">
+        <!-- Canvas Jejak Lintasan -->
+        <canvas id="trail-canvas" width="619" height="616" aria-hidden="true"></canvas>
+
         <div class="zone pickup"><span>ZONA AMBIL</span></div>
-        <div class="zone drop"><span>ZONA TARUH</span></div>
+        <div class="zone drop" id="zone-drop"><span>ZONA TARUH</span></div>
 
         <svg class="route" width="200" height="130" viewBox="0 0 200 130" aria-hidden="true">
           <path d="M1 0V110H177" fill="none" stroke="#33d9cc" stroke-width="1.5" stroke-dasharray="6 6"/>
           <path d="M177 102 191 110 177 118z" fill="#33d9cc"/>
         </svg>
+
+        <!-- Sensor Jarak / Target -->
+        <div class="radar-chip" id="hud-radar">TARGET: KOTAK (0.3 m)</div>
 
         <!-- kotak dibuat oleh script.js -->
 
@@ -230,10 +271,42 @@
         <div class="pill" style="white-space:pre"><span id="hud-pos">X: 0.0  Y: 0.0</span></div>
         <div class="pill"><span id="hud-cargo">KOTAK: 1/4</span></div>
         <div class="pill"><span id="hud-speed">KECEPATAN: 0.0 m/s</span></div>
-        <div class="pill" title="Perintah terakhir yang dikirim"><span id="hud-tx">TX: S</span></div>
+        <div class="pill" id="pill-tx" title="Klik untuk buka Log Perintah"><span id="hud-tx">TX: S</span></div>
       </div>
-      <p class="hint">WASD / Panah = gerak · G = Grip · R = Release · Spasi = Berhenti · Esc = Emergency</p>
+      <p class="hint">WASD/Panah = gerak · G = Grip · R = Release · P = Auto · 1-3 = Kecepatan · Spasi = Stop</p>
     </section>
+
+    <!-- ===== DRAWER LOG PERINTAH TX / RX ===== -->
+    <aside class="drawer-modal" id="modal-log" hidden>
+      <div class="modal-head">
+        <h3>LOG KOMUNIKASI BLE (TX / RX)</h3>
+        <div class="modal-actions">
+          <button type="button" class="mini-pill pressable" id="btn-clear-log">BERSIHKAN</button>
+          <button type="button" class="icon-close pressable" id="close-log" aria-label="Tutup log"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <div class="log-list" id="log-list" role="log" aria-live="polite"></div>
+    </aside>
+
+    <!-- ===== MODAL BANTUAN & PINTASAN ===== -->
+    <aside class="drawer-modal help-modal" id="modal-help" hidden>
+      <div class="modal-head">
+        <h3>PANDUAN & PINTASAN KONTROL</h3>
+        <button type="button" class="icon-close pressable" id="close-help" aria-label="Tutup bantuan"><svg class="ic"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="help-body">
+        <div class="help-grid">
+          <div><b>W / A / S / D</b> atau <b>Panah</b></div><div>Gerakkan robot maju, kiri, mundur, kanan</div>
+          <div><b>G</b> / <b>R</b></div><div>Tutup capit (Grip) / Buka capit (Release)</div>
+          <div><b>Spasi</b></div><div>Hentikan semua pergerakan instan</div>
+          <div><b>Esc</b> atau <b>X</b></div><div>Aktifkan / Reset Emergency Stop</div>
+          <div><b>1 / 2 / 3</b></div><div>Ubah preset kecepatan (Low / Med / High)</div>
+          <div><b>P</b></div><div>Toggle mode Auto-Pilot simulator</div>
+          <div><b>Tombol Home (2x)</b></div><div>Reset posisi robot, kotak, dan timer misi</div>
+        </div>
+        <p class="help-note">Web Bluetooth mendukung modul BLE UART (HM-10/JDY-08 <code>FFE0</code> dan ESP32/nRF52 NUS <code>6E400001</code>) pada browser Chrome/Edge.</p>
+      </div>
+    </aside>
 
   </div>
 </div>

@@ -1,36 +1,37 @@
 'use strict';
 /* =========================================================
-   TRANSPORTER CONTROLLER — script.js
+   TRANSPORTER CONTROLLER — script.js (v2.0)
    ========================================================= */
 
-/* ---------------------------------------------------------
-   KONFIGURASI — sesuaikan dengan firmware robot Anda
-   --------------------------------------------------------- */
 const CONFIG = {
-  // Akun demo (login sederhana, hanya di sisi browser)
   LOGIN: { username: 'admin', password: 'admin123' },
 
-  // Karakter yang dikirim lewat Bluetooth
   COMMANDS: {
     FORWARD: 'F',   BACKWARD: 'B',   LEFT: 'L',      RIGHT: 'R',   STOP: 'S',
     FWD_LEFT: 'G',  FWD_RIGHT: 'I',  BACK_LEFT: 'H', BACK_RIGHT: 'J',
     GRIP: 'C',      RELEASE: 'O',
-    ESTOP: 'X',     ESTOP_RESET: 'Z'
+    ESTOP: 'X',     ESTOP_RESET: 'Z',
+    SPEED_LOW: '1', SPEED_MED: '2',  SPEED_HIGH: '3'
   },
-  TERMINATOR: '',   // isi '\n' bila firmware membaca per baris
-  REPEAT_MS: 0,     // >0 = kirim ulang perintah gerak tiap N ms selama tombol ditahan
+  TERMINATOR: '',
+  REPEAT_MS: 0,
 
-  // Profil BLE UART yang dicoba berurutan (Web Bluetooth hanya mendukung BLE, bukan Bluetooth Classic)
   BLE_PROFILES: [
     { name: 'BLE UART FFE0 (HM-10, JDY-08, CC2541)',
       service: '0000ffe0-0000-1000-8000-00805f9b34fb',
       write:   '0000ffe1-0000-1000-8000-00805f9b34fb' },
     { name: 'Nordic UART (nRF52, ESP32 NUS)',
       service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e',
-      write:   '6e400002-b5a3-f393-e0a9-e50e24dcca9e' }
+      write:   '6e400002-b5a3-f393-e0a9-e50e24dcca9e',
+      notify:  '6e400003-b5a3-f393-e0a9-e50e24dcca9e' }
   ],
 
-  // Simulator
+  SPEED_PRESETS: {
+    low:  { mult: 0.6, cmd: '1', label: 'LOW' },
+    med:  { mult: 1.0, cmd: '2', label: 'MED' },
+    high: { mult: 1.5, cmd: '3', label: 'HIGH' }
+  },
+
   SIM: { SPEED_PX: 180, TURN_DEG: 110, PX_PER_M: 600 }
 };
 
@@ -38,7 +39,7 @@ const C = CONFIG.COMMANDS;
 const $ = (id) => document.getElementById(id);
 
 /* ---------------------------------------------------------
-   Utilitas
+   Utilitas & Log TX/RX
    --------------------------------------------------------- */
 let toastTimer;
 function toast(msg, ms = 2800) {
@@ -48,14 +49,28 @@ function toast(msg, ms = 2800) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), ms);
 }
+
 const store = {
   get(area, k) { try { return window[area].getItem(k); } catch { return null; } },
   set(area, k, v) { try { window[area].setItem(k, v); } catch { /* abaikan */ } },
   del(area, k) { try { window[area].removeItem(k); } catch { /* abaikan */ } }
 };
 
+const logList = $('log-list');
+function appendLog(type, text) {
+  const now = new Date();
+  const ts = now.toTimeString().slice(0, 8);
+  const row = document.createElement('div');
+  row.className = `log-item ${type}`;
+  row.innerHTML = `<span class="t">${ts}</span><span class="dir">[${type.toUpperCase()}]</span><span class="msg"></span>`;
+  row.querySelector('.msg').textContent = text;
+  logList.appendChild(row);
+  if (logList.children.length > 120) logList.firstChild.remove();
+  logList.scrollTop = logList.scrollHeight;
+}
+
 /* ---------------------------------------------------------
-   Tampilan & skala kanvas
+   Tampilan & Skala Kanvas
    --------------------------------------------------------- */
 const viewLogin = $('view-login');
 const viewApp = $('view-app');
@@ -79,6 +94,7 @@ function showView(name) {
    --------------------------------------------------------- */
 const SESSION_KEY = 'tc_session';
 const REMEMBER_KEY = 'tc_remember_user';
+const BEST_TIME_KEY = 'tc_best_time_ms';
 
 $('username').value = store.get('localStorage', REMEMBER_KEY) || '';
 $('remember').checked = !!$('username').value;
@@ -112,6 +128,7 @@ $('login-form').addEventListener('submit', (e) => {
 });
 
 async function logout() {
+  stopAutoPilot(false);
   stopAll();
   if (estop) toggleEstop();
   await disconnectBT();
@@ -121,9 +138,9 @@ async function logout() {
 $('btn-logout').addEventListener('click', logout);
 
 /* ---------------------------------------------------------
-   BLUETOOTH (Web Bluetooth — BLE UART)
+   BLUETOOTH (Web Bluetooth — BLE UART + RX Notify)
    --------------------------------------------------------- */
-const bt = { device: null, char: null, queue: Promise.resolve(), profile: null };
+const bt = { device: null, char: null, rxChar: null, queue: Promise.resolve(), profile: null };
 
 function setBtUI(state, detail) {
   const btn = $('btn-bt');
@@ -144,7 +161,7 @@ function setBtUI(state, detail) {
 
 async function connectBT() {
   if (!navigator.bluetooth) {
-    toast('Web Bluetooth tidak tersedia. Pakai Chrome/Edge (Android atau desktop) lewat HTTPS atau localhost.', 5200);
+    toast('Web Bluetooth tidak tersedia. Pakai Chrome/Edge lewat HTTPS atau localhost.', 5200);
     return;
   }
   setBtUI('connecting');
@@ -161,21 +178,35 @@ async function connectBT() {
     for (const prof of CONFIG.BLE_PROFILES) {
       try {
         const svc = await server.getPrimaryService(prof.service);
-        found = { ch: await svc.getCharacteristic(prof.write), prof };
+        const ch = await svc.getCharacteristic(prof.write);
+        let rxCh = null;
+        try {
+          rxCh = await svc.getCharacteristic(prof.notify || prof.write);
+          if (rxCh.properties.notify) {
+            await rxCh.startNotifications();
+            rxCh.addEventListener('characteristicvaluechanged', (ev) => {
+              const txt = new TextDecoder().decode(ev.target.value).trim();
+              if (txt) appendLog('rx', txt);
+            });
+          }
+        } catch { /* karakteristik notify opsional */ }
+        found = { ch, rxCh, prof };
         break;
       } catch { /* coba profil berikutnya */ }
     }
     if (!found) throw new Error('Layanan UART BLE tidak ditemukan pada perangkat ini.');
 
     bt.char = found.ch;
+    bt.rxChar = found.rxCh;
     bt.profile = found.prof;
-    setBtUI('connected', `${device.name || 'Perangkat tanpa nama'} · ${found.prof.name}`);
+    setBtUI('connected', `${device.name || 'Perangkat'} · ${found.prof.name}`);
+    appendLog('sys', `Terhubung ke ${device.name || 'Perangkat'} (${found.prof.name})`);
     toast(`Terhubung ke ${device.name || 'robot'}`);
     lastCmd = C.STOP;
     sendBT(C.STOP);
   } catch (err) {
-    console.warn('[BT]', err);
     bt.char = null;
+    bt.rxChar = null;
     if (bt.device && bt.device.gatt && bt.device.gatt.connected) bt.device.gatt.disconnect();
     bt.device = null;
     setBtUI('disconnected');
@@ -186,8 +217,10 @@ async function connectBT() {
 
 function onBtDisconnected() {
   bt.char = null;
+  bt.rxChar = null;
   bt.device = null;
   setBtUI('disconnected');
+  appendLog('sys', 'Koneksi Bluetooth terputus.');
   toast('Bluetooth terputus. Mode simulasi tetap berjalan.');
 }
 
@@ -197,6 +230,7 @@ async function disconnectBT() {
   }
   if (bt.device && bt.device.gatt && bt.device.gatt.connected) bt.device.gatt.disconnect();
   bt.char = null;
+  bt.rxChar = null;
   bt.device = null;
   setBtUI('disconnected');
 }
@@ -215,25 +249,67 @@ async function writeBT(data) {
   else await ch.writeValue(data);
 }
 
-/** Kirim satu perintah. Selalu dicatat di HUD; hanya dikirim jika Bluetooth tersambung. */
 function sendBT(cmd) {
-  $('hud-tx').textContent = `TX: ${cmd}` + (bt.char ? '' : ' (sim)');
+  const modeTag = bt.char ? '' : ' (sim)';
+  $('hud-tx').textContent = `TX: ${cmd}${modeTag}`;
+  appendLog('tx', `${cmd}${modeTag}`);
   if (!bt.char) return false;
   const data = new TextEncoder().encode(cmd + CONFIG.TERMINATOR);
-  bt.queue = bt.queue.then(() => writeBT(data)).catch((e) => console.warn('[BT] gagal kirim', e));
+  bt.queue = bt.queue.then(() => writeBT(data)).catch((e) => appendLog('sys', `Gagal kirim: ${e.message}`));
   return true;
 }
 
 /* ---------------------------------------------------------
-   INPUT: D-pad, stick, keyboard → arah efektif → perintah
+   KECEPATAN & JEJAK LINTASAN
    --------------------------------------------------------- */
-const inputs = { kb: new Set(), ui: new Set(), stick: new Set() };
+let speedKey = 'med';
+let showTrail = true;
+
+function setSpeedPreset(key) {
+  if (!CONFIG.SPEED_PRESETS[key]) return;
+  speedKey = key;
+  document.querySelectorAll('.spd-btn').forEach((b) =>
+    b.classList.toggle('active', b.dataset.spd === key));
+  sendBT(CONFIG.SPEED_PRESETS[key].cmd);
+  toast(`Kecepatan: ${CONFIG.SPEED_PRESETS[key].label}`, 1500);
+}
+
+document.querySelectorAll('.spd-btn').forEach((b) =>
+  b.addEventListener('click', () => setSpeedPreset(b.dataset.spd)));
+
+const trailCanvas = $('trail-canvas');
+const trailCtx = trailCanvas.getContext('2d');
+trailCtx.lineWidth = 2.5;
+trailCtx.lineCap = 'round';
+trailCtx.strokeStyle = 'rgba(77, 142, 255, 0.45)';
+
+function clearTrail() {
+  trailCtx.clearRect(0, 0, trailCanvas.width, trailCanvas.height);
+}
+
+$('btn-trail').addEventListener('click', () => {
+  showTrail = !showTrail;
+  trailCanvas.hidden = !showTrail;
+  $('btn-trail').classList.toggle('active', showTrail);
+  $('btn-trail').textContent = showTrail ? 'TRAIL: ON' : 'TRAIL: OFF';
+});
+
+$('btn-clear-trail').addEventListener('click', () => {
+  clearTrail();
+  toast('Jejak lintasan dibersihkan.', 1600);
+});
+
+/* ---------------------------------------------------------
+   INPUT: D-pad, Stick, Keyboard, Auto-Pilot
+   --------------------------------------------------------- */
+const inputs = { kb: new Set(), ui: new Set(), stick: new Set(), auto: new Set() };
 let estop = false;
+let autoPilot = false;
 let lastCmd = C.STOP;
 let repeatTimer = null;
 
 function effDir() {
-  const all = new Set([...inputs.kb, ...inputs.ui, ...inputs.stick]);
+  const all = new Set([...inputs.kb, ...inputs.ui, ...inputs.stick, ...inputs.auto]);
   return { f: all.has('f'), b: all.has('b'), l: all.has('l'), r: all.has('r') };
 }
 
@@ -262,20 +338,48 @@ function syncCommand() {
 }
 
 function clearInputs() {
-  inputs.kb.clear(); inputs.ui.clear(); inputs.stick.clear();
+  inputs.kb.clear(); inputs.ui.clear(); inputs.stick.clear(); inputs.auto.clear();
 }
 function stopAll() {
   clearInputs();
   syncCommand();
 }
 
-/* tombol arah di layar (tekan = jalan, lepas = berhenti) */
+function stopAutoPilot(notify = true) {
+  if (!autoPilot) return;
+  autoPilot = false;
+  inputs.auto.clear();
+  $('btn-auto').classList.remove('active');
+  syncCommand();
+  if (notify) toast('Auto-Pilot dimatikan.', 1800);
+}
+
+function toggleAutoPilot() {
+  if (estop) { toast('Lepas E-Stop terlebih dahulu.'); return; }
+  if (autoPilot) {
+    stopAutoPilot(true);
+    return;
+  }
+  const remaining = boxes.filter((b) => !b.held && !inDrop(b));
+  if (!sim.holding && remaining.length === 0) {
+    toast('Semua kotak sudah berada di Zona Taruh!');
+    return;
+  }
+  autoPilot = true;
+  $('btn-auto').classList.add('active');
+  appendLog('sys', 'Auto-Pilot diaktifkan.');
+  toast('Auto-Pilot aktif — mengambil & mengantar kotak otomatis');
+}
+$('btn-auto').addEventListener('click', toggleAutoPilot);
+
+/* tombol arah di layar */
 dpadBtns.forEach((btn) => {
   const key = btn.dataset.dir;
   let pid = null;
   const release = () => { if (pid === null) return; pid = null; inputs.ui.delete(key); syncCommand(); };
   btn.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    stopAutoPilot(false);
     if (pid !== null) return;
     pid = e.pointerId;
     try { btn.setPointerCapture(pid); } catch { /* abaikan */ }
@@ -288,7 +392,7 @@ dpadBtns.forEach((btn) => {
 });
 
 /* analog stick */
-function makeStick(root, onMove) {
+function makeStick(root, readoutEl, onMove) {
   const knob = root.querySelector('.knob');
   const R = 26;
   let pid = null;
@@ -300,11 +404,14 @@ function makeStick(root, onMove) {
     const m = Math.hypot(dx, dy);
     if (m > R) { dx *= R / m; dy *= R / m; }
     knob.style.transform = `translate(${dx}px,${dy}px)`;
-    onMove(dx / R, dy / R);
+    const nx = dx / R, ny = dy / R;
+    if (readoutEl) readoutEl.textContent = `X: ${nx.toFixed(2)} · Y: ${(-ny).toFixed(2)}`;
+    onMove(nx, ny);
   };
   root.addEventListener('pointerdown', (e) => {
     if (pid !== null) return;
     e.preventDefault();
+    stopAutoPilot(false);
     pid = e.pointerId;
     try { root.setPointerCapture(pid); } catch { /* abaikan */ }
     knob.classList.add('dragging');
@@ -316,12 +423,13 @@ function makeStick(root, onMove) {
     pid = null;
     knob.classList.remove('dragging');
     knob.style.transform = '';
+    if (readoutEl) readoutEl.textContent = 'X: 0.00 · Y: 0.00';
     onMove(0, 0);
   };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => root.addEventListener(t, end));
 }
 
-makeStick($('stick-l'), (nx, ny) => {
+makeStick($('stick-l'), $('stick-l-val'), (nx, ny) => {
   const T = 0.4;
   inputs.stick.clear();
   if (ny < -T) inputs.stick.add('f');
@@ -330,7 +438,7 @@ makeStick($('stick-l'), (nx, ny) => {
   if (nx > T) inputs.stick.add('r');
   syncCommand();
 });
-makeStick($('stick-r'), () => { /* stick kanan hanya efek visual */ });
+makeStick($('stick-r'), $('stick-r-val'), () => { /* pembacaan posisi analog kanan */ });
 
 /* keyboard */
 const KEYMAP = { w: 'f', arrowup: 'f', s: 'b', arrowdown: 'b', a: 'l', arrowleft: 'l', d: 'r', arrowright: 'r' };
@@ -340,13 +448,22 @@ document.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (KEYMAP[k]) {
     e.preventDefault();
+    stopAutoPilot(false);
     if (!e.repeat) { inputs.kb.add(KEYMAP[k]); syncCommand(); }
   } else if (k === ' ') {
-    e.preventDefault(); stopAll();
+    e.preventDefault();
+    stopAutoPilot(false);
+    stopAll();
   } else if (!e.repeat) {
-    if (k === 'g') doGrip();
-    else if (k === 'r') doRelease();
+    if (k === 'g') { stopAutoPilot(false); doGrip(); }
+    else if (k === 'r') { stopAutoPilot(false); doRelease(); }
     else if (k === 'escape' || k === 'x') toggleEstop();
+    else if (k === 'p') toggleAutoPilot();
+    else if (k === '1') setSpeedPreset('low');
+    else if (k === '2') setSpeedPreset('med');
+    else if (k === '3') setSpeedPreset('high');
+    else if (k === 'l') toggleModal('modal-log');
+    else if (e.key === '?') toggleModal('modal-help');
   }
 });
 document.addEventListener('keyup', (e) => {
@@ -359,12 +476,31 @@ window.addEventListener('blur', stopAll);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); });
 
 /* ---------------------------------------------------------
-   SIMULATOR
+   DRAWER LOG & MODAL BANTUAN
+   --------------------------------------------------------- */
+function toggleModal(id) {
+  const target = $(id);
+  const willOpen = target.hidden;
+  $('modal-log').hidden = true;
+  $('modal-help').hidden = true;
+  if (willOpen) target.hidden = false;
+}
+
+$('btn-log').addEventListener('click', () => toggleModal('modal-log'));
+$('pill-tx').addEventListener('click', () => toggleModal('modal-log'));
+$('close-log').addEventListener('click', () => { $('modal-log').hidden = true; });
+$('btn-clear-log').addEventListener('click', () => { logList.innerHTML = ''; });
+
+$('btn-help').addEventListener('click', () => toggleModal('modal-help'));
+$('close-help').addEventListener('click', () => { $('modal-help').hidden = true; });
+
+/* ---------------------------------------------------------
+   SIMULATOR & TIMER MISI
    --------------------------------------------------------- */
 const ARENA = { w: 617, h: 614 };
-const START = { x: 189, y: 298 };                 // pusat robot
+const START = { x: 189, y: 298 };
 const DROP = { x: 380, y: 417, w: 210, h: 170 };
-const GRIP_OFFSET = 77;                            // jarak titik capit dari pusat robot
+const GRIP_OFFSET = 77;
 const BOX_START = [
   { x: 65, y: 121 }, { x: 125, y: 121 }, { x: 185, y: 121 }, { x: 485, y: 509 }
 ];
@@ -372,6 +508,20 @@ const BOX_START = [
 const sim = { x: START.x, y: START.y, th: 0, v: 0, w: 0, grip: false, holding: null };
 const boxes = [];
 let deliveredPrev = 1;
+
+const mission = { running: false, done: false, elapsedMs: 0, bestMs: Number(store.get('localStorage', BEST_TIME_KEY)) || null };
+
+function formatDuration(ms) {
+  const totalSec = ms / 1000;
+  const min = Math.floor(totalSec / 60);
+  const sec = (totalSec % 60).toFixed(1).padStart(4, '0');
+  return `${String(min).padStart(2, '0')}:${sec}`;
+}
+
+function renderTimer() {
+  const bestStr = mission.bestMs ? formatDuration(mission.bestMs) : '--:--';
+  $('hud-timer').textContent = `${formatDuration(mission.elapsedMs)} · BEST ${bestStr}`;
+}
 
 const arena = $('arena');
 const robotEl = $('robot');
@@ -432,18 +582,17 @@ function renderGripper() {
   $('btn-release').classList.toggle('on', !sim.grip);
 }
 
-/* tombol Grip / Release */
 [['btn-grip', doGrip], ['btn-release', doRelease]].forEach(([id, fn]) => {
   const el = $(id);
-  el.addEventListener('pointerdown', (e) => { e.preventDefault(); fn(); });
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); stopAutoPilot(false); fn(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((t) =>
     el.addEventListener(t, () => el.classList.remove('is-pressed')));
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 });
 
-/* Emergency stop */
 function toggleEstop() {
   estop = !estop;
+  if (estop) stopAutoPilot(false);
   $('btn-estop').classList.toggle('active', estop);
   robotEl.classList.toggle('estop-on', estop);
   if (estop) {
@@ -461,52 +610,159 @@ function toggleEstop() {
 }
 $('btn-estop').addEventListener('pointerdown', (e) => { e.preventDefault(); toggleEstop(); });
 
-/* Home = reset simulator */
-$('btn-home').addEventListener('click', () => {
+/* Konfirmasi Reset 2x klik pada tombol Home */
+let resetConfirmTimer = null;
+let resetArmed = false;
+
+function performReset() {
+  stopAutoPilot(false);
+  stopAll();
   Object.assign(sim, { x: START.x, y: START.y, th: 0, v: 0, w: 0, grip: false, holding: null });
   buildBoxes();
+  clearTrail();
   deliveredPrev = boxes.filter((b) => inDrop(b)).length;
+  mission.running = false;
+  mission.done = false;
+  mission.elapsedMs = 0;
+  renderTimer();
   renderGripper();
+  appendLog('sys', 'Simulator & timer misi direset.');
   toast('Simulator direset ke posisi awal.');
+}
+
+$('btn-home').addEventListener('click', () => {
+  const btn = $('btn-home');
+  if (!resetArmed) {
+    resetArmed = true;
+    btn.classList.add('confirming');
+    toast('Klik tombol Home sekali lagi dalam 3 detik untuk reset simulator.', 2800);
+    clearTimeout(resetConfirmTimer);
+    resetConfirmTimer = setTimeout(() => {
+      resetArmed = false;
+      btn.classList.remove('confirming');
+    }, 3000);
+  } else {
+    resetArmed = false;
+    clearTimeout(resetConfirmTimer);
+    btn.classList.remove('confirming');
+    performReset();
+  }
 });
 
 function updateLed() {
-  robotEl.style.setProperty('--led', estop ? '#ff3b30' : bt.char ? '#4ade80' : '#7fb2ff');
+  robotEl.style.setProperty('--led', estop ? '#ff3b30' : autoPilot ? '#f5a624' : bt.char ? '#4ade80' : '#7fb2ff');
 }
 
-/* loop fisika */
+/* Logika Auto-Pilot Sederhana */
+function updateAutoPilot() {
+  if (!autoPilot || estop) return;
+  inputs.auto.clear();
+
+  const g = gripPoint();
+  let target = null;
+  let mode = 'pickup';
+
+  if (sim.holding) {
+    const deliveredCount = boxes.filter((b) => !b.held && inDrop(b)).length;
+    target = { x: 445 + (deliveredCount % 2) * 75, y: 465 + Math.floor(deliveredCount / 2) * 65 };
+    mode = 'drop';
+  } else {
+    const pending = boxes.filter((b) => !b.held && !inDrop(b));
+    if (pending.length === 0) {
+      stopAutoPilot(false);
+      toast('Auto-Pilot selesai: seluruh kotak telah diantar!');
+      return;
+    }
+    pending.sort((a, b) => Math.hypot(a.x - g.x, a.y - g.y) - Math.hypot(b.x - g.x, b.y - g.y));
+    target = pending[0];
+    mode = 'pickup';
+  }
+
+  const dx = target.x - g.x;
+  const dy = target.y - g.y;
+  const dist = Math.hypot(dx, dy);
+
+  if (mode === 'pickup' && dist < 24) {
+    doGrip();
+    syncCommand();
+    return;
+  }
+  if (mode === 'drop' && dist < 24) {
+    doRelease();
+    syncCommand();
+    return;
+  }
+
+  const desiredDeg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+  let diff = ((desiredDeg - sim.th + 540) % 360) - 180;
+
+  if (Math.abs(diff) > 10) {
+    inputs.auto.add(diff > 0 ? 'r' : 'l');
+  }
+  if (Math.abs(diff) < 35) {
+    inputs.auto.add('f');
+  }
+  syncCommand();
+}
+
+/* Loop Fisika */
 let lastT = performance.now();
 function frame(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000);
   lastT = t;
-  if (!viewApp.hidden) { step(dt); render(); }
+  if (!viewApp.hidden) {
+    if (autoPilot) updateAutoPilot();
+    step(dt);
+    render();
+  }
   requestAnimationFrame(frame);
 }
 
 function step(dt) {
-  const { SPEED_PX, TURN_DEG } = CONFIG.SIM;
+  const mult = CONFIG.SPEED_PRESETS[speedKey].mult;
+  const SPEED_PX = CONFIG.SIM.SPEED_PX * mult;
+  const TURN_DEG = CONFIG.SIM.TURN_DEG * (0.85 + mult * 0.25);
+
   let tv = 0, tw = 0;
   if (!estop) {
     const d = effDir();
     tv = ((d.f ? 1 : 0) - (d.b ? 1 : 0)) * SPEED_PX;
     tw = ((d.r ? 1 : 0) - (d.l ? 1 : 0)) * TURN_DEG;
   }
+
+  if ((tv !== 0 || tw !== 0) && !mission.running && !mission.done) {
+    mission.running = true;
+  }
+  if (mission.running) {
+    mission.elapsedMs += dt * 1000;
+  }
+
   const k = Math.min(1, dt * (estop ? 30 : 14));
   sim.v += (tv - sim.v) * k;
   sim.w += (tw - sim.w) * k;
   if (Math.abs(sim.v) < 0.5 && tv === 0) sim.v = 0;
   if (Math.abs(sim.w) < 0.5 && tw === 0) sim.w = 0;
 
+  const prevX = sim.x, prevY = sim.y;
   sim.th = (sim.th + sim.w * dt) % 360;
   const r = (sim.th * Math.PI) / 180;
-  sim.x += Math.sin(r) * sim.v * dt;
-  sim.y -= Math.cos(r) * sim.v * dt;
+  const nextX = sim.x + Math.sin(r) * sim.v * dt;
+  const nextY = sim.y - Math.cos(r) * sim.v * dt;
 
-  // batas arena berdasarkan kotak pembatas robot yang berputar (120 x 170)
   const s = Math.abs(Math.sin(r)), c = Math.abs(Math.cos(r));
   const hw = c * 60 + s * 85, hh = s * 60 + c * 85;
-  sim.x = Math.max(hw, Math.min(ARENA.w - hw, sim.x));
-  sim.y = Math.max(hh, Math.min(ARENA.h - hh, sim.y));
+  sim.x = Math.max(hw, Math.min(ARENA.w - hw, nextX));
+  sim.y = Math.max(hh, Math.min(ARENA.h - hh, nextY));
+
+  const hitWall = Math.abs(sim.x - nextX) > 0.2 || Math.abs(sim.y - nextY) > 0.2;
+  arena.classList.toggle('wall-hit', hitWall);
+
+  if (showTrail && Math.hypot(sim.x - prevX, sim.y - prevY) > 0.3) {
+    trailCtx.beginPath();
+    trailCtx.moveTo(prevX, prevY);
+    trailCtx.lineTo(sim.x, sim.y);
+    trailCtx.stroke();
+  }
 
   if (sim.holding) {
     const g = gripPoint();
@@ -522,18 +778,56 @@ function render() {
     b.el.style.transform = `translate(${b.x - 22}px,${b.y - 22}px) rotate(${b.rot}deg)`;
     b.el.classList.toggle('held', b.held);
   });
+
   const P = CONFIG.SIM.PX_PER_M;
   $('hud-pos').textContent = `X: ${fmt((sim.x - START.x) / P)}  Y: ${fmt((START.y - sim.y) / P)}`;
   $('hud-speed').textContent = `KECEPATAN: ${(Math.abs(sim.v) / P).toFixed(1)} m/s`;
+  renderTimer();
+
+  // Radar target terdekat & indikator siap taruh
+  const g = gripPoint();
+  const readyToDrop = !!sim.holding && inDrop(sim.holding);
+  $('zone-drop').classList.toggle('ready', readyToDrop);
+
+  if (sim.holding) {
+    const dDrop = Math.hypot(485 - g.x, 502 - g.y) / P;
+    $('hud-radar').textContent = readyToDrop
+      ? 'ZONA TARUH: SIAP DILEPAS (R)'
+      : `ZONA TARUH: ${dDrop.toFixed(2)} m`;
+  } else {
+    const pending = boxes.filter((b) => !b.held && !inDrop(b));
+    if (pending.length) {
+      const nearest = Math.min(...pending.map((b) => Math.hypot(b.x - g.x, b.y - g.y)));
+      $('hud-radar').textContent = nearest < 46
+        ? 'KOTAK TERDETEKSI: SIAP GRIP (G)'
+        : `TARGET KOTAK: ${(nearest / P).toFixed(2)} m`;
+    } else {
+      $('hud-radar').textContent = 'MISI SELESAI: 4/4 KOTAK';
+    }
+  }
 
   const n = boxes.filter((b) => !b.held && inDrop(b)).length;
   $('hud-cargo').textContent = `KOTAK: ${n}/${boxes.length}`;
-  if (n > deliveredPrev) toast(n === boxes.length ? 'Semua kotak terkirim!' : `Kotak terkirim ${n}/${boxes.length}`);
+  if (n > deliveredPrev) {
+    if (n === boxes.length) {
+      mission.running = false;
+      mission.done = true;
+      if (!mission.bestMs || mission.elapsedMs < mission.bestMs) {
+        mission.bestMs = mission.elapsedMs;
+        store.set('localStorage', BEST_TIME_KEY, String(Math.round(mission.bestMs)));
+        toast(`Rekor baru! Semua kotak terkirim dalam ${formatDuration(mission.elapsedMs)}`, 4200);
+      } else {
+        toast(`Semua kotak terkirim! Waktu: ${formatDuration(mission.elapsedMs)}`, 3800);
+      }
+    } else {
+      toast(`Kotak terkirim ${n}/${boxes.length}`);
+    }
+  }
   deliveredPrev = n;
 }
 
 /* ---------------------------------------------------------
-   BATERAI (Battery Status API) & INTERNET (navigator.onLine)
+   BATERAI & INTERNET
    --------------------------------------------------------- */
 function setBattery(pct, charging, estimated) {
   $('bat-val').textContent = `${pct}%`;
@@ -588,9 +882,11 @@ function enterApp() {
 
 buildBoxes();
 renderGripper();
+renderTimer();
 updateLed();
 updateNet();
 initBattery();
+appendLog('sys', 'Sistem Transporter Controller siap.');
 requestAnimationFrame(frame);
 
 if (store.get('sessionStorage', SESSION_KEY) === '1') enterApp();
