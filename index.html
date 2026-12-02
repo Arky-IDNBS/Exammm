@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a1128">
-  <title>Transporter Controller</title>
+  <title>Transporter Controller v3.0 — Advanced</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@900&family=Roboto+Mono:wght@600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
@@ -37,6 +37,9 @@
     <symbol id="i-term" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-gamepad" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="13" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></symbol>
   </defs>
 </svg>
 
@@ -103,7 +106,7 @@
     <p class="signup">Belum punya akun? <button type="button" class="link" data-soon="Pendaftaran belum tersedia (demo).">Daftar</button></p>
   </form>
 
-  <p class="version">TRANSPORTER CONTROLLER &nbsp;·&nbsp; v2.0</p>
+  <p class="version">TRANSPORTER CONTROLLER &nbsp;·&nbsp; v3.0 ADVANCED</p>
 </main>
 
 <!-- =====================================================
@@ -121,12 +124,18 @@
     <div class="jc-pill" style="left:37px;top:57px"><i></i><i></i><i></i></div>
     <div class="jc-leds" style="left:271px;top:36px"><i></i><i></i><i></i></div>
 
-    <!-- Panel Kecepatan & Trail di Joy-Con Kiri -->
-    <div class="jc-panel-l" style="left:22px;top:125px">
+    <!-- Panel Kecepatan, Arena Level & Trail di Joy-Con Kiri -->
+    <div class="jc-panel-l" style="left:22px;top:108px">
       <div class="speed-group" role="group" aria-label="Preset kecepatan">
         <button type="button" class="spd-btn pressable" data-spd="low" title="Kecepatan rendah (Tombol 1)">LOW</button>
         <button type="button" class="spd-btn pressable active" data-spd="med" title="Kecepatan sedang (Tombol 2)">MED</button>
         <button type="button" class="spd-btn pressable" data-spd="high" title="Kecepatan tinggi (Tombol 3)">HIGH</button>
+      </div>
+      <div class="level-group" role="group" aria-label="Level arena rintangan">
+        <button type="button" class="lvl-btn pressable active" data-lvl="0" title="Arena bebas rintangan">LVL 1</button>
+        <button type="button" class="lvl-btn pressable" data-lvl="1" title="Pilar tengah gudang">LVL 2</button>
+        <button type="button" class="lvl-btn pressable" data-lvl="2" title="Sekat lorong zig-zag">LVL 3</button>
+        <button type="button" class="lvl-btn pressable" data-lvl="3" title="Labirin kontainer">LVL 4</button>
       </div>
       <div class="sub-actions">
         <button type="button" class="mini-pill pressable active" id="btn-trail" title="Tampilkan / sembunyikan jejak lintasan">TRAIL: ON</button>
@@ -143,7 +152,10 @@
     <div class="stick" id="stick-l" style="left:59px;top:637px" title="Analog kiri: geser untuk maju / mundur / belok">
       <div class="ring"></div><div class="knob"></div>
     </div>
-    <div class="stick-readout" id="stick-l-val" style="left:104px;top:856px">X: 0.00 · Y: 0.00</div>
+    <div class="stick-readout" id="stick-l-val" style="left:98px;top:854px">L: 0.00 · 0.00</div>
+    <div class="gamepad-badge" id="gamepad-badge" style="left:115px;top:946px" title="Status stik fisik (Gamepad API)">
+      <svg class="ic"><use href="#i-gamepad"/></svg><span id="gamepad-text">NO PAD</span>
+    </div>
     <div class="jc-small" style="left:36px;top:935px"><i></i></div>
 
     <!-- ===== JOY-CON KANAN ===== -->
@@ -153,12 +165,12 @@
     <div class="jc-pill" style="left:1131px;top:44px"><i></i><i></i><i></i></div>
     <div class="jc-leds" style="left:1365px;top:52px"><i></i><i></i><i></i></div>
 
-    <!-- Tombol Utilitas Joy-Con Kanan (Auto-Pilot, Log TX/RX, Bantuan) -->
+    <!-- Tombol Utilitas Joy-Con Kanan -->
     <div class="jc-tools-r" style="left:1113px;top:114px">
-      <button type="button" class="tool-btn pressable" id="btn-auto" title="Mode Auto-Pilot antar kotak otomatis (P)">
+      <button type="button" class="tool-btn pressable" id="btn-auto" title="Mode Auto-Pilot / Waypoint Runner (P)">
         <svg class="ic"><use href="#i-bot"/></svg><span>AUTO</span>
       </button>
-      <button type="button" class="tool-btn pressable" id="btn-log" title="Buka Log Perintah TX / RX (L)">
+      <button type="button" class="tool-btn pressable" id="btn-log" title="Buka Terminal & Log TX / RX (L)">
         <svg class="ic"><use href="#i-term"/></svg><span>LOG</span>
       </button>
       <button type="button" class="tool-btn pressable" id="btn-help" title="Bantuan & Pintasan Keyboard (?)">
@@ -181,10 +193,24 @@
       <span class="act-t"><b>Release</b><small>(Membuka)</small></span>
     </button>
 
-    <div class="stick" id="stick-r" style="left:1153px;top:645px" title="Analog kanan (fine-tune / visual)">
+    <!-- Panel Telemetri Grafik Mini & Waypoint di Joy-Con Kanan -->
+    <div class="telemetry-card" style="left:1113px;top:528px">
+      <div class="tele-head">
+        <span>TELEMETRI KECEPATAN</span>
+        <button type="button" class="sound-toggle pressable active" id="btn-sound" title="Suara efek mekanik (M)"><svg class="ic"><use href="#i-vol"/></svg></button>
+      </div>
+      <canvas id="tele-canvas" width="286" height="48"></canvas>
+      <div class="tele-meta">
+        <span id="tele-dist">JARAK: 0.0 m</span>
+        <span id="tele-wp">WP: 0 titik</span>
+        <button type="button" class="wp-clear pressable" id="btn-clear-wp" title="Hapus semua titik waypoint">RESET WP</button>
+      </div>
+    </div>
+
+    <div class="stick" id="stick-r" style="left:1153px;top:645px" title="Analog kanan: arah kamera & fine-yaw presisi">
       <div class="ring"></div><div class="knob"></div>
     </div>
-    <div class="stick-readout" id="stick-r-val" style="left:1198px;top:864px">X: 0.00 · Y: 0.00</div>
+    <div class="stick-readout" id="stick-r-val" style="left:1192px;top:856px">CAM: 0° · FINE</div>
     <button class="home pressable" id="btn-home" style="left:1128px;top:964px" title="Reset simulator (klik 2x untuk konfirmasi)">
       <svg class="ic fill"><use href="#i-home"/></svg>
     </button>
@@ -228,14 +254,14 @@
     <section class="sim" style="left:386px;top:239px">
       <div class="hud-top">
         <div class="hud-title-group">
-          <span>SIMULATOR TRANSPORTER</span>
+          <span>SIMULATOR</span>
           <span class="timer-badge" id="hud-timer" title="Waktu misi & rekor tercepat">00:00.0 · BEST --:--</span>
         </div>
         <div class="pill"><i class="dot" id="grip-dot"></i><span id="grip-text">GRIPPER: TERBUKA</span></div>
       </div>
 
-      <div class="arena" id="arena">
-        <!-- Canvas Jejak Lintasan -->
+      <div class="arena" id="arena" title="Klik di area arena untuk menambah titik Waypoint">
+        <!-- Canvas Jejak Lintasan & Rute Waypoint -->
         <canvas id="trail-canvas" width="619" height="616" aria-hidden="true"></canvas>
 
         <div class="zone pickup"><span>ZONA AMBIL</span></div>
@@ -246,10 +272,12 @@
           <path d="M177 102 191 110 177 118z" fill="#33d9cc"/>
         </svg>
 
-        <!-- Sensor Jarak / Target -->
-        <div class="radar-chip" id="hud-radar">TARGET: KOTAK (0.3 m)</div>
+        <!-- Layer Rintangan & Waypoint dibuat oleh script.js -->
+        <div id="obstacles-layer"></div>
+        <div id="waypoints-layer"></div>
 
-        <!-- kotak dibuat oleh script.js -->
+        <!-- Sensor Jarak / Target -->
+        <div class="radar-chip" id="hud-radar">TARGET: KOTAK (0.30 m)</div>
 
         <div id="robot">
           <div class="gripper">
@@ -261,7 +289,7 @@
           <i class="wheel" style="left:106px;top:116px"></i>
           <i class="rbody"></i>
           <i class="rpanel"></i>
-          <i class="cam"></i>
+          <div class="cam-turret" id="cam-turret"><i class="cam"></i><i class="cam-cone"></i></div>
           <i class="rarrow"></i>
           <i class="led" id="robot-led"></i>
         </div>
@@ -271,40 +299,50 @@
         <div class="pill" style="white-space:pre"><span id="hud-pos">X: 0.0  Y: 0.0</span></div>
         <div class="pill"><span id="hud-cargo">KOTAK: 1/4</span></div>
         <div class="pill"><span id="hud-speed">KECEPATAN: 0.0 m/s</span></div>
-        <div class="pill" id="pill-tx" title="Klik untuk buka Log Perintah"><span id="hud-tx">TX: S</span></div>
+        <div class="pill" id="pill-tx" title="Klik untuk buka Terminal & Log TX/RX"><span id="hud-tx">TX: S</span></div>
       </div>
-      <p class="hint">WASD/Panah = gerak · G = Grip · R = Release · P = Auto · 1-3 = Kecepatan · Spasi = Stop</p>
+      <p class="hint">WASD = gerak · Klik Arena = Waypoint · P = Auto/WP · G/R = Capit · 1-3 = Speed · L = Terminal</p>
     </section>
 
-    <!-- ===== DRAWER LOG PERINTAH TX / RX ===== -->
+    <!-- ===== DRAWER TERMINAL & LOG PERINTAH TX / RX ===== -->
     <aside class="drawer-modal" id="modal-log" hidden>
       <div class="modal-head">
-        <h3>LOG KOMUNIKASI BLE (TX / RX)</h3>
+        <h3>TERMINAL SERIAL & LOG BLE (TX / RX)</h3>
         <div class="modal-actions">
           <button type="button" class="mini-pill pressable" id="btn-clear-log">BERSIHKAN</button>
           <button type="button" class="icon-close pressable" id="close-log" aria-label="Tutup log"><svg class="ic"><use href="#i-close"/></svg></button>
         </div>
       </div>
+      <div class="macro-bar">
+        <span class="macro-lbl">MAKRO CEPAT:</span>
+        <button type="button" class="mini-pill pressable" data-macro="F,C,B,O">AMBIL-MUNDUR</button>
+        <button type="button" class="mini-pill pressable" data-macro="L,L,S">PUTAR 180°</button>
+        <button type="button" class="mini-pill pressable" data-macro="O,F,C">GRIP MAJU</button>
+      </div>
       <div class="log-list" id="log-list" role="log" aria-live="polite"></div>
+      <form class="cmd-form" id="cmd-form">
+        <input type="text" id="cmd-input" placeholder="Ketik perintah manual / makro (mis. F atau F,C,R)..." autocomplete="off">
+        <button type="submit" class="btn-send pressable"><svg class="ic"><use href="#i-send"/></svg><span>KIRIM</span></button>
+      </form>
     </aside>
 
     <!-- ===== MODAL BANTUAN & PINTASAN ===== -->
     <aside class="drawer-modal help-modal" id="modal-help" hidden>
       <div class="modal-head">
-        <h3>PANDUAN & PINTASAN KONTROL</h3>
+        <h3>PANDUAN & FITUR ADVANCED v3.0</h3>
         <button type="button" class="icon-close pressable" id="close-help" aria-label="Tutup bantuan"><svg class="ic"><use href="#i-close"/></svg></button>
       </div>
       <div class="help-body">
         <div class="help-grid">
-          <div><b>W / A / S / D</b> atau <b>Panah</b></div><div>Gerakkan robot maju, kiri, mundur, kanan</div>
-          <div><b>G</b> / <b>R</b></div><div>Tutup capit (Grip) / Buka capit (Release)</div>
-          <div><b>Spasi</b></div><div>Hentikan semua pergerakan instan</div>
-          <div><b>Esc</b> atau <b>X</b></div><div>Aktifkan / Reset Emergency Stop</div>
-          <div><b>1 / 2 / 3</b></div><div>Ubah preset kecepatan (Low / Med / High)</div>
-          <div><b>P</b></div><div>Toggle mode Auto-Pilot simulator</div>
-          <div><b>Tombol Home (2x)</b></div><div>Reset posisi robot, kotak, dan timer misi</div>
+          <div><b>Klik Area Arena</b></div><div>Pasang titik Waypoint kustom untuk rute otomatis</div>
+          <div><b>P (Tombol AUTO)</b></div><div>Jalankan rute Waypoint (jika ada) atau Auto-Pilot kotak</div>
+          <div><b>Analog Kanan</b></div><div>Putar sudut kamera turret & penyesuaian arah halus (fine-yaw)</div>
+          <div><b>LVL 1 – LVL 4</b></div><div>Ubah tata letak rintangan fisik di dalam arena simulator</div>
+          <div><b>Gamepad Fisik</b></div><div>Mendukung stik Xbox/PS/Joy-Con (D-Pad/Stick, A=Grip, B=Release)</div>
+          <div><b>W/A/S/D · G · R · 1-3</b></div><div>Gerak robot · Grip/Release · Preset kecepatan Low/Med/High</div>
+          <div><b>L / Klik TX</b></div><div>Buka Terminal Serial kustom, Makro berantai, dan Log RX/TX</div>
         </div>
-        <p class="help-note">Web Bluetooth mendukung modul BLE UART (HM-10/JDY-08 <code>FFE0</code> dan ESP32/nRF52 NUS <code>6E400001</code>) pada browser Chrome/Edge.</p>
+        <p class="help-note">Web Bluetooth mendukung modul BLE UART (<code>FFE0</code> dan Nordic NUS <code>6E400001</code>) pada browser Chrome/Edge.</p>
       </div>
     </aside>
 
