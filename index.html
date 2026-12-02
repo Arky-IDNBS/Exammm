@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a1128">
+  <title>Transporter Controller</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@900&family=Roboto+Mono:wght@600&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ SPRITE IKON ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.7 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2"/><path d="M6.6 6.6A16.4 16.4 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="m2 2 20 20"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 2.6 22.6 21H1.4z" fill="currentColor" stroke="none"/><path d="M12 9v5.2M12 17.4v.1" stroke="#fff" stroke-width="2.2" fill="none"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h5v-6h4v6h5v-8h3z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-hand-open" viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+    <symbol id="i-hand-closed" viewBox="0 0 24 24"><path d="M18 11.5V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v1.4"/><path d="M14 10V8a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/><path d="M10 9.9V9a2 2 0 0 0-2-2a2 2 0 0 0-2 2v5"/><path d="M6 14a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></symbol>
+    <symbol id="i-google" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.61-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.1 8.79.73 1.06 1.6 2.25 2.74 2.21 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.7.71 2.87.69 1.19-.02 1.94-1.08 2.66-2.15.84-1.23 1.19-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.5zM14.2 6.1c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.69-.92 2.68.97.08 1.96-.49 2.56-1.23z"/></symbol>
+  </defs>
+</svg>
+
+<!-- =====================================================
+     HALAMAN LOGIN
+     ===================================================== -->
+<main id="view-login" class="view login">
+  <div class="login-glow"></div>
+
+  <form class="login-card" id="login-form" novalidate>
+    <header class="brand">
+      <h1>TRANSPORTER CONTROLLER</h1>
+      <p>Masuk untuk mulai mengendalikan robot</p>
+    </header>
+
+    <div class="form">
+      <label class="field">
+        <span class="lbl">NAMA PENGGUNA</span>
+        <span class="input">
+          <svg class="ic"><use href="#i-user"/></svg>
+          <input id="username" type="text" placeholder="Masukkan nama pengguna" autocomplete="username" spellcheck="false">
+        </span>
+      </label>
+
+      <label class="field">
+        <span class="lbl">KATA SANDI</span>
+        <span class="input">
+          <svg class="ic"><use href="#i-lock"/></svg>
+          <input id="password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password">
+          <button type="button" id="toggle-pass" class="eye" aria-label="Tampilkan kata sandi">
+            <svg class="ic"><use href="#i-eye" id="eye-use"/></svg>
+          </button>
+        </span>
+      </label>
+
+      <div class="options">
+        <label class="remember">
+          <input type="checkbox" id="remember">
+          <span class="box"></span>
+          <span>Ingat saya</span>
+        </label>
+        <button type="button" class="link" data-soon="Fitur reset kata sandi belum tersedia (demo).">Lupa kata sandi?</button>
+      </div>
+
+      <p class="form-error" id="login-error" role="alert"></p>
+    </div>
+
+    <button type="submit" class="btn-login pressable">
+      <span>Masuk</span>
+      <svg class="ic"><use href="#i-arrow"/></svg>
+    </button>
+
+    <div class="divider"><i></i><span>ATAU</span><i></i></div>
+
+    <div class="social">
+      <button type="button" class="btn-social pressable" data-soon="Login Google belum tersedia (demo).">
+        <svg class="ic fill"><use href="#i-google"/></svg><span>Lanjutkan dengan Google</span>
+      </button>
+      <button type="button" class="btn-social pressable" data-soon="Login Apple belum tersedia (demo).">
+        <svg class="ic fill"><use href="#i-apple"/></svg><span>Lanjutkan dengan Apple</span>
+      </button>
+    </div>
+
+    <p class="signup">Belum punya akun? <button type="button" class="link" data-soon="Pendaftaran belum tersedia (demo).">Daftar</button></p>
+  </form>
+
+  <p class="version">TRANSPORTER CONTROLLER &nbsp;·&nbsp; v1.0</p>
+</main>
+
+<!-- =====================================================
+     HALAMAN CONTROLLER (kanvas desain 1440 x 1024, di-scale otomatis)
+     ===================================================== -->
+<div id="view-app" class="view app" hidden>
+  <div class="stage" id="stage">
+
+    <div class="glow"></div>
+
+    <!-- ===== JOY-CON KIRI ===== -->
+    <div class="joy joy-l"></div>
+    <span class="jc-label" style="left:39px;top:34px">Nintendo</span>
+    <span class="jc-label" style="left:225px;top:14px">L - Joycon</span>
+    <div class="jc-pill" style="left:37px;top:57px"><i></i><i></i><i></i></div>
+    <div class="jc-leds" style="left:271px;top:36px"><i></i><i></i><i></i></div>
+
+    <div class="dpad-ring"></div>
+    <button class="dbtn pressable" data-dir="l" style="left:56px;top:397px" aria-label="Kiri"><svg class="ic"><use href="#i-left"/></svg></button>
+    <button class="dbtn pressable" data-dir="f" style="left:124px;top:329px" aria-label="Maju"><svg class="ic"><use href="#i-up"/></svg></button>
+    <button class="dbtn pressable" data-dir="r" style="left:195px;top:397px" aria-label="Kanan"><svg class="ic"><use href="#i-right"/></svg></button>
+    <button class="dbtn pressable" data-dir="b" style="left:124px;top:468px" aria-label="Mundur"><svg class="ic"><use href="#i-down"/></svg></button>
+
+    <div class="stick" id="stick-l" style="left:59px;top:637px" title="Analog kiri: geser untuk maju / mundur / belok">
+      <div class="ring"></div><div class="knob"></div>
+    </div>
+    <div class="jc-small" style="left:36px;top:935px"><i></i></div>
+
+    <!-- ===== JOY-CON KANAN ===== -->
+    <div class="joy joy-r"></div>
+    <span class="jc-label" style="left:1131px;top:24px">Nintendo</span>
+    <span class="jc-label" style="left:1319px;top:27px">R - Joycon</span>
+    <div class="jc-pill" style="left:1131px;top:44px"><i></i><i></i><i></i></div>
+    <div class="jc-leds" style="left:1365px;top:52px"><i></i><i></i><i></i></div>
+
+    <button class="estop pressable" id="btn-estop" style="left:1113px;top:181px" title="Emergency stop (Esc / X)">
+      <span class="estop-ic"><svg class="ic fill"><use href="#i-warn"/></svg></span>
+      <span class="estop-text">EMERGENCY</span>
+      <span class="estop-dot"></span>
+    </button>
+
+    <button class="act pressable" id="btn-grip" style="left:1112.5px;top:274px" title="Grip / tutup capit (G)">
+      <span class="act-ic"><svg class="ic"><use href="#i-hand-closed"/></svg></span>
+      <span class="act-t"><b>Grip</b><small>(Menutup)</small></span>
+    </button>
+    <button class="act pressable" id="btn-release" style="left:1112.5px;top:401px" title="Release / buka capit (R)">
+      <span class="act-ic"><svg class="ic"><use href="#i-hand-open"/></svg></span>
+      <span class="act-t"><b>Release</b><small>(Membuka)</small></span>
+    </button>
+
+    <div class="stick" id="stick-r" style="left:1153px;top:645px" title="Analog kanan (hiasan)">
+      <div class="ring"></div><div class="knob"></div>
+    </div>
+    <button class="home pressable" id="btn-home" style="left:1128px;top:964px" title="Reset simulator">
+      <svg class="ic fill"><use href="#i-home"/></svg>
+    </button>
+    <div class="jc-small" style="left:1333px;top:943px"><i></i></div>
+
+    <!-- ===== BAR ATAS TENGAH ===== -->
+    <button class="bt-btn pressable" id="btn-bt" style="left:386px;top:36px">
+      <span class="bt-ic"><svg class="ic"><use href="#i-bt"/></svg></span>
+      <span class="bt-label" id="bt-label">Hubungkan Bluetooth</span>
+      <svg class="ic bt-arrow"><use href="#i-arrow"/></svg>
+    </button>
+
+    <div class="status-pill" id="status-pill" style="left:718px;top:38px">
+      <i class="sdot"></i><span id="status-text">TERPUTUS</span>
+    </div>
+
+    <button class="logout pressable" id="btn-logout" style="left:895px;top:38px">
+      <svg class="ic"><use href="#i-logout"/></svg><span>Logout</span>
+    </button>
+
+    <h2 class="title" style="left:386px;top:129px">TRANSPORTER CONTROLLER</h2>
+
+    <div class="indicator" id="ind-net" style="left:850px;top:129px" title="Status internet perangkat">
+      <div class="ind-left">
+        <svg class="ic"><use href="#i-wifi"/></svg>
+        <div class="ind-text"><span class="cap">INTERNET</span><span class="val" id="net-val">ONLINE</span></div>
+      </div>
+      <div class="bars" id="net-bars"><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <div class="indicator" id="ind-bat" style="left:850px;top:175px" title="Baterai perangkat">
+      <div class="ind-left">
+        <div class="bat"><b class="bat-body"></b><b class="bat-fill" id="bat-fill"></b><b class="bat-tip"></b></div>
+        <div class="ind-text"><span class="cap">BATERAI</span><span class="val" id="bat-val">87%</span></div>
+      </div>
+      <i class="bat-dot" id="bat-dot"></i>
+    </div>
+
+    <!-- ===== SIMULATOR ===== -->
+    <section class="panel" style="left:386px;top:239px"></section>
+    <section class="sim" style="left:386px;top:239px">
+      <div class="hud-top">
+        <span>SIMULATOR TRANSPORTER</span>
+        <div class="pill"><i class="dot" id="grip-dot"></i><span id="grip-text">GRIPPER: TERBUKA</span></div>
+      </div>
+
+      <div class="arena" id="arena">
+        <div class="zone pickup"><span>ZONA AMBIL</span></div>
+        <div class="zone drop"><span>ZONA TARUH</span></div>
+
+        <svg class="route" width="200" height="130" viewBox="0 0 200 130" aria-hidden="true">
+          <path d="M1 0V110H177" fill="none" stroke="#33d9cc" stroke-width="1.5" stroke-dasharray="6 6"/>
+          <path d="M177 102 191 110 177 118z" fill="#33d9cc"/>
+        </svg>
+
+        <!-- kotak dibuat oleh script.js -->
+
+        <div id="robot">
+          <div class="gripper">
+            <i class="gbase"></i><i class="arm l"></i><i class="arm r"></i>
+          </div>
+          <i class="wheel" style="left:0;top:52px"></i>
+          <i class="wheel" style="left:0;top:116px"></i>
+          <i class="wheel" style="left:106px;top:52px"></i>
+          <i class="wheel" style="left:106px;top:116px"></i>
+          <i class="rbody"></i>
+          <i class="rpanel"></i>
+          <i class="cam"></i>
+          <i class="rarrow"></i>
+          <i class="led" id="robot-led"></i>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="pill" style="white-space:pre"><span id="hud-pos">X: 0.0  Y: 0.0</span></div>
+        <div class="pill"><span id="hud-cargo">KOTAK: 1/4</span></div>
+        <div class="pill"><span id="hud-speed">KECEPATAN: 0.0 m/s</span></div>
+        <div class="pill" title="Perintah terakhir yang dikirim"><span id="hud-tx">TX: S</span></div>
+      </div>
+      <p class="hint">WASD / Panah = gerak · G = Grip · R = Release · Spasi = Berhenti · Esc = Emergency</p>
+    </section>
+
+  </div>
+</div>
+
+<div class="rotate-hint" id="rotate-hint">Putar perangkat ke mode <b>landscape</b> agar kontrol terlihat penuh.</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
